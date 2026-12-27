@@ -15,5 +15,5 @@ GEMINI.md
 HACKATHON_BRIEF.md
 
 # Large local market datasets & Parquet catalogs (reproducible via scripts/fetch_binance_4h.py)
-data/
-catalog/
+/data/
+/catalog/

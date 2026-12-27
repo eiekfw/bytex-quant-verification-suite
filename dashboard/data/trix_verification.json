@@ -1,0 +1,432 @@
+{
+  "officialSpecCase": {
+    "period": 3,
+    "description": "Official trix.md test case: seven closes of 8 followed by 16 -> TRIX = 12.5",
+    "rows": [
+      {
+        "bar": 1,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 2,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 3,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 4,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": true,
+        "trixDecimal": 0.0,
+        "trixExact": "0/1",
+        "absError": 0.0
+      },
+      {
+        "bar": 5,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": true,
+        "trixDecimal": 0.0,
+        "trixExact": "0/1",
+        "absError": 0.0
+      },
+      {
+        "bar": 6,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": true,
+        "trixDecimal": 0.0,
+        "trixExact": "0/1",
+        "absError": 0.0
+      },
+      {
+        "bar": 7,
+        "close": 8.0,
+        "ema1": 8.0,
+        "ema2": 8.0,
+        "ema3": 8.0,
+        "initialized": true,
+        "trixDecimal": 0.0,
+        "trixExact": "0/1",
+        "absError": 0.0
+      },
+      {
+        "bar": 8,
+        "close": 16.0,
+        "ema1": 12.0,
+        "ema2": 10.0,
+        "ema3": 9.0,
+        "initialized": true,
+        "trixDecimal": 12.5,
+        "trixExact": "25/2",
+        "absError": 0.0
+      }
+    ]
+  },
+  "waveSeries": {
+    "period": 5,
+    "description": "30-bar non-trivial price wave comparing BYTEX fixed-point decimal vs exact rational oracle",
+    "rows": [
+      {
+        "bar": 1,
+        "close": 100.0,
+        "ema1": 100.0,
+        "ema2": 100.0,
+        "ema3": 100.0,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 2,
+        "close": 101.2,
+        "ema1": 100.4,
+        "ema2": 100.133333,
+        "ema3": 100.044444,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 3,
+        "close": 102.5,
+        "ema1": 101.1,
+        "ema2": 100.455556,
+        "ema3": 100.181481,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 4,
+        "close": 101.8,
+        "ema1": 101.333333,
+        "ema2": 100.748148,
+        "ema3": 100.37037,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 5,
+        "close": 103.4,
+        "ema1": 102.022222,
+        "ema2": 101.17284,
+        "ema3": 100.63786,
+        "initialized": false,
+        "trixDecimal": 0.0,
+        "trixExact": "0.00000000",
+        "absError": 0.0
+      },
+      {
+        "bar": 6,
+        "close": 105.0,
+        "ema1": 103.014815,
+        "ema2": 101.786831,
+        "ema3": 101.02085,
+        "initialized": true,
+        "trixDecimal": 0.38056294,
+        "trixExact": "5584/14673",
+        "absError": 0.0
+      },
+      {
+        "bar": 7,
+        "close": 104.2,
+        "ema1": 103.409877,
+        "ema2": 102.327846,
+        "ema3": 101.456516,
+        "initialized": true,
+        "trixDecimal": 0.43126275,
+        "trixExact": "0.43126275",
+        "absError": 0.0
+      },
+      {
+        "bar": 8,
+        "close": 106.8,
+        "ema1": 104.539918,
+        "ema2": 103.065203,
+        "ema3": 101.992745,
+        "initialized": true,
+        "trixDecimal": 0.52853109,
+        "trixExact": "0.52853109",
+        "absError": 0.0
+      },
+      {
+        "bar": 9,
+        "close": 108.1,
+        "ema1": 105.726612,
+        "ema2": 103.95234,
+        "ema3": 102.645943,
+        "initialized": true,
+        "trixDecimal": 0.64043594,
+        "trixExact": "0.64043594",
+        "absError": 0.0
+      },
+      {
+        "bar": 10,
+        "close": 107.5,
+        "ema1": 106.317741,
+        "ema2": 104.740807,
+        "ema3": 103.344231,
+        "initialized": true,
+        "trixDecimal": 0.68028783,
+        "trixExact": "0.68028783",
+        "absError": 0.0
+      },
+      {
+        "bar": 11,
+        "close": 109.2,
+        "ema1": 107.278494,
+        "ema2": 105.586703,
+        "ema3": 104.091722,
+        "initialized": true,
+        "trixDecimal": 0.72330162,
+        "trixExact": "0.72330162",
+        "absError": 0.0
+      },
+      {
+        "bar": 12,
+        "close": 111.0,
+        "ema1": 108.518996,
+        "ema2": 106.564134,
+        "ema3": 104.915859,
+        "initialized": true,
+        "trixDecimal": 0.79174153,
+        "trixExact": "0.79174153",
+        "absError": 0.0
+      },
+      {
+        "bar": 13,
+        "close": 110.4,
+        "ema1": 109.145997,
+        "ema2": 107.424755,
+        "ema3": 105.752158,
+        "initialized": true,
+        "trixDecimal": 0.79711368,
+        "trixExact": "0.79711368",
+        "absError": 0.0
+      },
+      {
+        "bar": 14,
+        "close": 108.9,
+        "ema1": 109.063998,
+        "ema2": 107.971169,
+        "ema3": 106.491828,
+        "initialized": true,
+        "trixDecimal": 0.69943782,
+        "trixExact": "0.69943782",
+        "absError": 0.0
+      },
+      {
+        "bar": 15,
+        "close": 107.2,
+        "ema1": 108.442666,
+        "ema2": 108.128335,
+        "ema3": 107.03733,
+        "initialized": true,
+        "trixDecimal": 0.51224793,
+        "trixExact": "0.51224793",
+        "absError": 0.0
+      },
+      {
+        "bar": 16,
+        "close": 106.5,
+        "ema1": 107.79511,
+        "ema2": 108.01726,
+        "ema3": 107.363974,
+        "initialized": true,
+        "trixDecimal": 0.30516754,
+        "trixExact": "0.30516754",
+        "absError": 0.0
+      },
+      {
+        "bar": 17,
+        "close": 105.1,
+        "ema1": 106.89674,
+        "ema2": 107.643753,
+        "ema3": 107.457234,
+        "initialized": true,
+        "trixDecimal": 0.08686334,
+        "trixExact": "0.08686334",
+        "absError": 0.0
+      },
+      {
+        "bar": 18,
+        "close": 104.8,
+        "ema1": 106.197827,
+        "ema2": 107.161778,
+        "ema3": 107.358748,
+        "initialized": true,
+        "trixDecimal": -0.09165062,
+        "trixExact": "-0.09165062",
+        "absError": 0.0
+      },
+      {
+        "bar": 19,
+        "close": 106.0,
+        "ema1": 106.131885,
+        "ema2": 106.81848,
+        "ema3": 107.178659,
+        "initialized": true,
+        "trixDecimal": -0.16774544,
+        "trixExact": "-0.16774544",
+        "absError": 0.0
+      },
+      {
+        "bar": 20,
+        "close": 107.9,
+        "ema1": 106.721256,
+        "ema2": 106.786072,
+        "ema3": 107.047797,
+        "initialized": true,
+        "trixDecimal": -0.12209729,
+        "trixExact": "-0.12209729",
+        "absError": 0.0
+      },
+      {
+        "bar": 21,
+        "close": 109.5,
+        "ema1": 107.647504,
+        "ema2": 107.073216,
+        "ema3": 107.05627,
+        "initialized": true,
+        "trixDecimal": 0.00791533,
+        "trixExact": "0.00791533",
+        "absError": 0.0
+      },
+      {
+        "bar": 22,
+        "close": 112.1,
+        "ema1": 109.131669,
+        "ema2": 107.759367,
+        "ema3": 107.290636,
+        "initialized": true,
+        "trixDecimal": 0.21891835,
+        "trixExact": "0.21891835",
+        "absError": 0.0
+      },
+      {
+        "bar": 23,
+        "close": 114.0,
+        "ema1": 110.754446,
+        "ema2": 108.757727,
+        "ema3": 107.779666,
+        "initialized": true,
+        "trixDecimal": 0.45579974,
+        "trixExact": "0.45579974",
+        "absError": 0.0
+      },
+      {
+        "bar": 24,
+        "close": 113.2,
+        "ema1": 111.569631,
+        "ema2": 109.695028,
+        "ema3": 108.41812,
+        "initialized": true,
+        "trixDecimal": 0.59236968,
+        "trixExact": "0.59236968",
+        "absError": 0.0
+      },
+      {
+        "bar": 25,
+        "close": 115.6,
+        "ema1": 112.913087,
+        "ema2": 110.767715,
+        "ema3": 109.201318,
+        "initialized": true,
+        "trixDecimal": 0.72238676,
+        "trixExact": "0.72238676",
+        "absError": 0.0
+      },
+      {
+        "bar": 26,
+        "close": 117.4,
+        "ema1": 114.408725,
+        "ema2": 111.981385,
+        "ema3": 110.128007,
+        "initialized": true,
+        "trixDecimal": 0.84860587,
+        "trixExact": "0.84860587",
+        "absError": 0.0
+      },
+      {
+        "bar": 27,
+        "close": 116.8,
+        "ema1": 115.205817,
+        "ema2": 113.056195,
+        "ema3": 111.10407,
+        "initialized": true,
+        "trixDecimal": 0.88629837,
+        "trixExact": "0.88629837",
+        "absError": 0.0
+      },
+      {
+        "bar": 28,
+        "close": 118.9,
+        "ema1": 116.437211,
+        "ema2": 114.183201,
+        "ema3": 112.130447,
+        "initialized": true,
+        "trixDecimal": 0.92379776,
+        "trixExact": "0.92379776",
+        "absError": 0.0
+      },
+      {
+        "bar": 29,
+        "close": 120.2,
+        "ema1": 117.691474,
+        "ema2": 115.352625,
+        "ema3": 113.204506,
+        "initialized": true,
+        "trixDecimal": 0.95786601,
+        "trixExact": "0.95786601",
+        "absError": 0.0
+      },
+      {
+        "bar": 30,
+        "close": 119.5,
+        "ema1": 118.294316,
+        "ema2": 116.333189,
+        "ema3": 114.2474,
+        "initialized": true,
+        "trixDecimal": 0.92124793,
+        "trixExact": "0.92124793",
+        "absError": 0.0
+      }
+    ]
+  }
+}
