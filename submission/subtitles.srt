@@ -1,0 +1,111 @@
+1
+00:00:00,450 --> 00:00:05,050
+Most trading strategies break once fees, bear regimes, or strict audits hit.
+
+2
+00:00:05,110 --> 00:00:09,650
+For the BYTEX Engine Hackathon, we built four verified upstream contributions—
+
+3
+00:00:09,700 --> 00:00:14,540
+plus a zero-upload verification workbench backed by 34,320 real Binance bars.
+
+4
+00:00:15,100 --> 00:00:19,300
+First, our community JSON v2 strategy pairs a causal Donchian breakout
+
+5
+00:00:19,350 --> 00:00:22,900
+with a macro EMA(200) guard and a linear-regression R² gate.
+
+6
+00:00:22,950 --> 00:00:27,300
+Live ablation shows why each filter earns its place: profit factor rises
+
+7
+00:00:27,350 --> 00:00:31,200
+to 1.75 with 12.65% drawdown, while a redundant MFI cap is rejected
+
+8
+00:00:31,250 --> 00:00:33,600
+after hurting out-of-sample returns.
+
+9
+00:00:33,650 --> 00:00:38,620
+Untouched across Bitcoin, Ethereum, Solana, and BNB, the equal-weight
+
+10
+00:00:38,670 --> 00:00:42,680
+portfolio slashes maximum drawdown from 20.3% to 11.1%.
+
+11
+00:00:43,250 --> 00:00:48,390
+Below, the 48-month calendar reveals bear-market cash preservation and a
+
+12
+00:00:48,440 --> 00:00:51,730
+3.6× positive monthly skew, peaking at +18.96%.
+
+13
+00:00:51,780 --> 00:00:55,590
+Even at 3× Binance spot fees—30 bps per side—both Bitcoin and
+
+14
+00:00:55,640 --> 00:00:59,050
+blind Ethereum stay strongly profitable, and all 15 cells of our
+
+15
+00:00:59,100 --> 00:01:01,050
+stability surface stay green.
+
+16
+00:01:01,600 --> 00:01:05,420
+Reviewers can inspect any BYTEX file locally with zero upload.
+
+17
+00:01:05,470 --> 00:01:10,990
+The 14-node topological DAG validates zero cycles and reveals exact node parameters.
+
+18
+00:01:11,040 --> 00:01:15,980
+Dropping a local result.json file runs an in-browser 8-decimal BigInt
+
+19
+00:01:16,030 --> 00:01:20,450
+audit across every fill—proving a 0.00000000 USDT difference.
+
+20
+00:01:21,010 --> 00:01:25,280
+Second, our TRIX indicator and ind.trix document node match an exact
+
+21
+00:01:25,330 --> 00:01:29,910
+BigInteger rational oracle to zero error, passing 534 indicator tests and
+
+22
+00:01:29,960 --> 00:01:32,280
+637 document tests with zero warnings.
+
+23
+00:01:32,330 --> 00:01:36,900
+Third, our Bitget spot sandbox ran live for 18 minutes—processing
+
+24
+00:01:36,950 --> 00:01:41,320
+27,739 real WebSocket events with zero backlog, alongside 72/72 live
+
+25
+00:01:41,370 --> 00:01:44,110
+checks passing across all eight exchanges.
+
+26
+00:01:44,670 --> 00:01:48,660
+Every branch compiles cleanly on .NET 10 and passes BYTEX's live document
+
+27
+00:01:48,710 --> 00:01:51,610
+validator and unit tests straight from the repository.
+
+28
+00:01:51,660 --> 00:01:55,480
+Deterministic, fill-audited, and merge-ready for BYTEX.

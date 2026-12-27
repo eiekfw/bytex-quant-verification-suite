@@ -1,0 +1,694 @@
+﻿From 5a432b5d4fb4f507f47ca7bef048b323bb13424e Mon Sep 17 00:00:00 2001
+From: eiekfw <eiekfw@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 17:21:06 +0800
+Subject: [PATCH] feat(indicators): add TRIX indicator, ind.trix document node,
+ and exact rational verification
+
+---
+ api/Bytex.Indicators.txt                      |   7 +
+ docs/concepts/indicators.md                   |  14 +-
+ .../Catalog/Types/IndicatorNodes.cs           |   2 +
+ src/Bytex.Indicators/IndicatorFactory.cs      |   1 +
+ src/Bytex.Indicators/Oscillators.cs           |  72 ++++
+ tests/Bytex.Documents.Tests/CatalogTests.cs   |   4 +-
+ .../TrixDocumentNodeTests.cs                  |  77 ++++
+ .../BuiltinIndicatorFactoryTests.cs           |   4 +-
+ .../IndicatorContractTests.cs                 |   1 +
+ tests/Bytex.Indicators.Tests/Support/Check.cs |   1 +
+ tests/Bytex.Indicators.Tests/TrixTests.cs     | 336 ++++++++++++++++++
+ 11 files changed, 514 insertions(+), 5 deletions(-)
+ create mode 100644 tests/Bytex.Documents.Tests/TrixDocumentNodeTests.cs
+ create mode 100644 tests/Bytex.Indicators.Tests/TrixTests.cs
+
+diff --git a/api/Bytex.Indicators.txt b/api/Bytex.Indicators.txt
+index da6d5ab..5d8bb56 100644
+--- a/api/Bytex.Indicators.txt
++++ b/api/Bytex.Indicators.txt
+@@ -250,6 +250,13 @@ class Bytex.Indicators.Supertrend : Bytex.Indicators.Indicator, Bytex.Core.Indic
+     UpdateRaw(System.Decimal value) -> System.Void
+     Upper : System.Decimal { get; }
+     Value : System.Decimal { get; }
++class Bytex.Indicators.Trix : Bytex.Indicators.Indicator, Bytex.Core.Indicators.IIndicator
++    .ctor(System.Int32 period = 15, Bytex.Core.Model.PriceType priceType = 4)
++    DefaultPeriod = 15 : System.Int32
++    Period : System.Int32 { get; }
++    Reset() -> System.Void
++    UpdateRaw(System.Decimal value) -> System.Void
++    Value : System.Decimal { get; }
+ class Bytex.Indicators.VolumeWeightedAveragePrice : Bytex.Indicators.Indicator, Bytex.Core.Indicators.IIndicator
+     .ctor()
+     Reset() -> System.Void
+diff --git a/docs/concepts/indicators.md b/docs/concepts/indicators.md
+index 79b2684..75678f0 100644
+--- a/docs/concepts/indicators.md
++++ b/docs/concepts/indicators.md
+@@ -19,6 +19,7 @@ way Wilder defined it, so its first value is on bar 2N-1.
+ | RSI | `RelativeStrengthIndex(period)` | `Value` 0–100 |
+ | MACD | `MovingAverageConvergenceDivergence(fast, slow, signal)` | `Value`, `Signal`, `Histogram` |
+ | ROC | `RateOfChange(period)` | `Value` (%) |
++| TRIX (`TRIX`) | `Trix(period, priceType)` | `Value` (%) — 1-bar % change of triple-smoothed EMA; initializes on bar `period + 1`, reports `0` when previous EMA3 is `0` |
+ | Stochastics | `Stochastics(k, d)` | `ValueK`, `ValueD` |
+ | OBV | `OnBalanceVolume()` | `Value` |
+ | ATR | `AverageTrueRange(period)` | `Value` |
+@@ -96,9 +97,18 @@ zero.
+ do and may withdraw, and the side with more of it is not the side that wins.
+ 
+ **A strategy document cannot use it yet.** A document's indicator nodes are fed
+-bars, and a document has no book input; the other seven are all available as
++bars, and a document has no book input; the other indicators are available as
+ nodes (`ind.cci`, `ind.mfi`, `ind.cmo`, `ind.linreg`, `ind.supertrend`,
+-`ind.psar`, `ind.ichimoku`).
++`ind.psar`, `ind.ichimoku`, `ind.trix`).
++
++### TRIX warm-up and zero-previous convention
++
++`Trix` cascades three equal-period `ExponentialMovingAverage` stages using the
++engine's first-value EMA seed (`alpha = 2 / (period + 1)`). `IsInitialized`
++flips on input `period + 1`, which is the first bar comparing two consecutive
++initialized third-stage EMA values (`100 * (EMA3[t] - EMA3[t-1]) / EMA3[t-1]`).
++If `EMA3[t-1]` is `0`, division by zero is avoided by reporting `Value = 0`
++while keeping `IsInitialized` true.
+ 
+ ## Using them in a strategy
+ 
+diff --git a/src/Bytex.Documents/Catalog/Types/IndicatorNodes.cs b/src/Bytex.Documents/Catalog/Types/IndicatorNodes.cs
+index cc015ae..53c4c03 100644
+--- a/src/Bytex.Documents/Catalog/Types/IndicatorNodes.cs
++++ b/src/Bytex.Documents/Catalog/Types/IndicatorNodes.cs
+@@ -26,6 +26,7 @@ internal static class IndicatorNodes
+         yield return Single("ind.vwap", "VWAP", "Volume-weighted average price, resetting daily", "VWAP (daily)", _ => new VolumeWeightedAveragePrice(), i => ((VolumeWeightedAveragePrice)i).Value);
+         yield return Single("ind.rsi", "RSI", "Relative strength index, 0 to 100", "RSI {period}", p => new RelativeStrengthIndex(p.Int("period", 14), PriceTypeOf(p)), i => ((RelativeStrengthIndex)i).Value, P.Int("period", 14));
+         yield return Single("ind.roc", "ROC", "Rate of change, percent", "ROC {period}", p => new RateOfChange(p.Int("period", 10), PriceTypeOf(p)), i => ((RateOfChange)i).Value, P.Int("period", 10));
++        yield return Single("ind.trix", "TRIX", "Triple exponential average 1-bar rate of change, percent", "TRIX {period}", p => new Trix(p.Int("period", Trix.DefaultPeriod), PriceTypeOf(p)), i => ((Trix)i).Value, P.Int("period", Trix.DefaultPeriod));
+         yield return Single("ind.obv", "OBV", "On-balance volume", "OBV", _ => new OnBalanceVolume(), i => ((OnBalanceVolume)i).Value);
+         yield return Single("ind.atr", "ATR", "Average true range", "ATR {period}", p => new AverageTrueRange(p.Int("period", 14)), i => ((AverageTrueRange)i).Value, P.Int("period", 14));
+ 
+@@ -200,6 +201,7 @@ internal static class IndicatorNodes
+         ["ind.vwap:value"] = (PortUnit.Price, null, null),
+         ["ind.rsi:value"] = (PortUnit.Percent, 0m, 100m),
+         ["ind.roc:value"] = (PortUnit.Percent, null, null),
++        ["ind.trix:value"] = (PortUnit.Percent, null, null),
+         ["ind.obv:value"] = (PortUnit.Unbounded, null, null),
+         ["ind.atr:value"] = (PortUnit.Unbounded, null, null),
+         ["ind.cci:value"] = (PortUnit.Unbounded, null, null),
+diff --git a/src/Bytex.Indicators/IndicatorFactory.cs b/src/Bytex.Indicators/IndicatorFactory.cs
+index d44a774..fe0ec23 100644
+--- a/src/Bytex.Indicators/IndicatorFactory.cs
++++ b/src/Bytex.Indicators/IndicatorFactory.cs
+@@ -20,6 +20,7 @@ public sealed class BuiltinIndicatorFactory : IIndicatorFactory
+         ["RSI"] = p => new RelativeStrengthIndex(Int(p, "period", RelativeStrengthIndex.DefaultPeriod), PriceTypeOf(p)),
+         ["MACD"] = p => new MovingAverageConvergenceDivergence(Int(p, "fast", MovingAverageConvergenceDivergence.DefaultFastPeriod), Int(p, "slow", MovingAverageConvergenceDivergence.DefaultSlowPeriod), Int(p, "signal", MovingAverageConvergenceDivergence.DefaultSignalPeriod), PriceTypeOf(p)),
+         ["ROC"] = p => new RateOfChange(Int(p, "period", RateOfChange.DefaultPeriod), PriceTypeOf(p)),
++        ["TRIX"] = p => new Trix(Int(p, "period", Trix.DefaultPeriod), PriceTypeOf(p)),
+         ["STOCH"] = p => new Stochastics(Int(p, "k", Stochastics.DefaultKPeriod), Int(p, "d", Stochastics.DefaultDPeriod)),
+         ["OBV"] = _ => new OnBalanceVolume(),
+         ["ATR"] = p => new AverageTrueRange(Int(p, "period", AverageTrueRange.DefaultPeriod)),
+diff --git a/src/Bytex.Indicators/Oscillators.cs b/src/Bytex.Indicators/Oscillators.cs
+index de5f253..5a6d442 100644
+--- a/src/Bytex.Indicators/Oscillators.cs
++++ b/src/Bytex.Indicators/Oscillators.cs
+@@ -1,3 +1,4 @@
++using System.Globalization;
+ using Bytex.Core.Model;
+ using Bytex.Core.Model.Data;
+ using Bytex.Core.Model.Primitives;
+@@ -167,6 +168,77 @@ public sealed class RateOfChange : Indicator
+     }
+ }
+ 
++/// <summary>
++/// Triple exponential average oscillator (TRIX): the one-period percentage rate of change of a triple-smoothed
++/// exponential moving average.
++///
++/// <para>
++/// Each of the three EMA stages uses the engine's first-value seed with equal <see cref="Period"/>, so
++/// <see cref="Indicator.IsInitialized"/> becomes <see langword="true"/> on input <c>Period + 1</c> (the first bar with
++/// two consecutive initialized third-stage EMA values). When the previous third-stage EMA is zero, the percentage
++/// change is undefined and <see cref="Value"/> reports <c>0m</c> while preserving initialization monotonicity.
++/// </para>
++/// </summary>
++public sealed class Trix : Indicator
++{
++    /// <summary>The period this indicator is conventionally used with.</summary>
++    public const int DefaultPeriod = 15;
++
++    private readonly int _period;
++    private readonly ExponentialMovingAverage _ema1;
++    private readonly ExponentialMovingAverage _ema2;
++    private readonly ExponentialMovingAverage _ema3;
++    private decimal _previousEma3;
++    private int _count;
++
++    public Trix(int period = DefaultPeriod, PriceType priceType = PriceType.Last)
++        : base(string.Create(CultureInfo.InvariantCulture, $"TRIX({period})"), priceType)
++    {
++        ArgumentOutOfRangeException.ThrowIfLessThan(period, 1);
++        _period = period;
++        _ema1 = new ExponentialMovingAverage(period, priceType);
++        _ema2 = new ExponentialMovingAverage(period, priceType);
++        _ema3 = new ExponentialMovingAverage(period, priceType);
++    }
++
++    public int Period => _period;
++
++    /// <summary>One-period percentage change of the triple-smoothed EMA.</summary>
++    public decimal Value { get; private set; }
++
++    public override void UpdateRaw(decimal value)
++    {
++        _ema1.UpdateRaw(value);
++        _ema2.UpdateRaw(_ema1.Value);
++        _ema3.UpdateRaw(_ema2.Value);
++
++        decimal currentEma3 = _ema3.Value;
++        HasInputs = true;
++        _count++;
++
++        if (_count > _period)
++        {
++            Value = _previousEma3 == 0m || currentEma3 == _previousEma3
++                ? 0m
++                : (currentEma3 - _previousEma3) / _previousEma3 * Scales.Percent;
++            IsInitialized = true;
++        }
++
++        _previousEma3 = currentEma3;
++    }
++
++    public override void Reset()
++    {
++        base.Reset();
++        _ema1.Reset();
++        _ema2.Reset();
++        _ema3.Reset();
++        _previousEma3 = 0m;
++        _count = 0;
++        Value = 0m;
++    }
++}
++
+ /// <summary>
+ /// Stochastic oscillator (%K and %D).
+ /// </summary>
+diff --git a/tests/Bytex.Documents.Tests/CatalogTests.cs b/tests/Bytex.Documents.Tests/CatalogTests.cs
+index 6189dd5..544c5ff 100644
+--- a/tests/Bytex.Documents.Tests/CatalogTests.cs
++++ b/tests/Bytex.Documents.Tests/CatalogTests.cs
+@@ -25,14 +25,14 @@ public class CatalogTests
+         Dictionary<NodeKind, int> byKind = Catalog.Types.GroupBy(t => t.Kind).ToDictionary(g => g.Key, g => g.Count());
+ 
+         Assert.Equal(8, byKind[NodeKind.Data]);
+-        Assert.Equal(28, byKind[NodeKind.Indicator]);
++        Assert.Equal(29, byKind[NodeKind.Indicator]);
+         Assert.Equal(9, byKind[NodeKind.Level]);
+         Assert.Equal(14, byKind[NodeKind.Condition]);
+         Assert.Equal(13, byKind[NodeKind.Action]);
+         Assert.Equal(8, byKind[NodeKind.Risk]);
+         Assert.Equal(6, byKind[NodeKind.Flow]);
+         Assert.Equal(2, byKind[NodeKind.Event]);
+-        Assert.Equal(88, Catalog.Types.Count);
++        Assert.Equal(89, Catalog.Types.Count);
+ 
+         // A plugin's own types are the ninth kind and none are built in.
+         Assert.False(byKind.ContainsKey(NodeKind.Custom));
+diff --git a/tests/Bytex.Documents.Tests/TrixDocumentNodeTests.cs b/tests/Bytex.Documents.Tests/TrixDocumentNodeTests.cs
+new file mode 100644
+index 0000000..a9c31e2
+--- /dev/null
++++ b/tests/Bytex.Documents.Tests/TrixDocumentNodeTests.cs
+@@ -0,0 +1,77 @@
++using System.Text.Json;
++using Bytex.Backtest;
++using Bytex.Core.Model.Data;
++using Bytex.Core.Model.Instruments;
++using Bytex.Core.Model.Primitives;
++using Bytex.Documents.Runtime;
++using Bytex.Documents.Schema;
++using Bytex.Documents.Validation;
++
++namespace Bytex.Documents.Tests;
++
++public class TrixDocumentNodeTests
++{
++    [Fact]
++    public void Ind_trix_node_matches_the_official_numerical_spec_inside_a_document_run()
++    {
++        Instrument instrument = Fixtures.BtcUsdt();
++        StrategyDocument document = new()
++        {
++            Id = "trix-parity-check",
++            Name = "TRIX parity check",
++            Instruments = [new InstrumentRef { Ref = "primary", MarketKey = instrument.Id.Value }],
++            CandleSeriesDefinitions = [new CandleSeriesRef { Ref = "main", Instrument = "primary", Step = 1, Aggregation = "minute" }],
++            Nodes =
++            [
++                new NodeDef { Id = "bars", Type = "data.bars", Params = Json("""{ "candleSeries": "main" }""") },
++                new NodeDef { Id = "trix", Type = "ind.trix", Params = Json("""{ "period": 3 }""") },
++                new NodeDef { Id = "gate", Type = "cond.compare", Params = Json("""{ "op": "gt", "value": "10" }""") },
++                new NodeDef { Id = "buy", Type = "act.order", Params = Json("""{ "side": "buy", "orderType": "market", "sizing": { "mode": "fixed", "value": "0.01" }, "onlyWhenFlat": true }""") },
++            ],
++            Edges =
++            [
++                new EdgeDef { From = "bars:bars", To = "trix:bars" },
++                new EdgeDef { From = "trix:value", To = "gate:a" },
++                new EdgeDef { From = "gate:out", To = "buy:trigger" },
++            ],
++        };
++
++        ValidationReport report = new DocumentValidator().Validate(document);
++        Assert.True(report.IsValid, string.Join("; ", report.Findings.Select(f => f.ToString())));
++
++        CandleSeries series = Fixtures.MinuteBars(instrument);
++        decimal[] closes = [8m, 8m, 8m, 8m, 8m, 8m, 8m, 16m];
++        List<IData> bars = [];
++        UnixNanos start = UnixNanos.FromDateTimeOffset(new DateTimeOffset(2025, 1, 1, 0, 1, 0, TimeSpan.Zero));
++        for (int i = 0; i < closes.Length; i++)
++        {
++            Price px = instrument.MakePrice(closes[i]);
++            UnixNanos ts = start.AddNanos(i * UnixNanos.NanosPerMinute);
++            bars.Add(new Bar(series, px, px, px, px, instrument.MakeQuantity(10m), ts, ts));
++        }
++
++        using BacktestEngine engine = new(new BacktestEngineConfig());
++        engine.AddInstrument(instrument);
++        engine.AddVenue(new SimulatedVenueConfig
++        {
++            Venue = instrument.Id.Venue,
++            AccountType = Bytex.Core.Model.AccountType.Cash,
++            StartingBalances = [new Money(100_000m, Currencies.USDT)],
++        });
++        engine.AddData(bars);
++        DocumentStrategy strategy = new(new DocumentStrategyConfig
++        {
++            StrategyId = new Bytex.Core.Model.Identifiers.StrategyId("TrixDoc-001"),
++            Document = document,
++        });
++        engine.AddStrategy(strategy);
++        engine.Run();
++
++        Assert.True(strategy.LastValues.TryGetValue("trix:value", out object? rawValue));
++        Assert.Equal(12.5m, Assert.IsType<decimal>(rawValue));
++        Assert.True(strategy.LastValues.TryGetValue("trix:ready", out object? rawReady));
++        Assert.True(Assert.IsType<bool>(rawReady));
++    }
++
++    private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
++}
+diff --git a/tests/Bytex.Indicators.Tests/BuiltinIndicatorFactoryTests.cs b/tests/Bytex.Indicators.Tests/BuiltinIndicatorFactoryTests.cs
+index f0b450d..b1c13eb 100644
+--- a/tests/Bytex.Indicators.Tests/BuiltinIndicatorFactoryTests.cs
++++ b/tests/Bytex.Indicators.Tests/BuiltinIndicatorFactoryTests.cs
+@@ -15,7 +15,7 @@ public class BuiltinIndicatorFactoryTests
+     {
+         string[] documented =
+         [
+-            "SMA", "EMA", "WMA", "DEMA", "HMA", "VWAP", "RSI", "MACD", "ROC", "STOCH", "OBV", "ATR", "BB", "KC", "DC", "ADX", "AROON",
++            "SMA", "EMA", "WMA", "DEMA", "HMA", "VWAP", "RSI", "MACD", "ROC", "TRIX", "STOCH", "OBV", "ATR", "BB", "KC", "DC", "ADX", "AROON",
+             "ICHIMOKU", "SUPERTREND", "PSAR", "CCI", "MFI", "CMO", "LINREG", "BOOKIMB",
+         ];
+ 
+@@ -44,6 +44,7 @@ public class BuiltinIndicatorFactoryTests
+     [InlineData("RSI", typeof(RelativeStrengthIndex), "RSI(14)")]
+     [InlineData("MACD", typeof(MovingAverageConvergenceDivergence), "MACD(12,26,9)")]
+     [InlineData("ROC", typeof(RateOfChange), "ROC(10)")]
++    [InlineData("TRIX", typeof(Trix), "TRIX(15)")]
+     [InlineData("STOCH", typeof(Stochastics), "STOCH(14,3)")]
+     [InlineData("OBV", typeof(OnBalanceVolume), "OBV")]
+     [InlineData("ATR", typeof(AverageTrueRange), "ATR(14)")]
+@@ -72,6 +73,7 @@ public class BuiltinIndicatorFactoryTests
+     [InlineData("MACD", "fast=5;slow=35;signal=5", "MACD(5,35,5)")]
+     [InlineData("MACD", "slow=30", "MACD(12,30,9)")]
+     [InlineData("ROC", "period=1", "ROC(1)")]
++    [InlineData("TRIX", "period=9", "TRIX(9)")]
+     [InlineData("STOCH", "k=5;d=2", "STOCH(5,2)")]
+     [InlineData("ATR", "period=21", "ATR(21)")]
+     [InlineData("BB", "period=10;k=2.5", "BB(10,2.5)")]
+diff --git a/tests/Bytex.Indicators.Tests/IndicatorContractTests.cs b/tests/Bytex.Indicators.Tests/IndicatorContractTests.cs
+index 6b9a40c..70ed3c7 100644
+--- a/tests/Bytex.Indicators.Tests/IndicatorContractTests.cs
++++ b/tests/Bytex.Indicators.Tests/IndicatorContractTests.cs
+@@ -144,6 +144,7 @@ public class IndicatorContractTests
+     // One extra bar, because the first one only provides the reference price.
+     [InlineData("RSI", "period=5", 6)]
+     [InlineData("ROC", "period=5", 6)]
++    [InlineData("TRIX", "period=5", 6)]
+     [InlineData("AROON", "period=5", 6)]
+     // Cumulative indicators are usable from the first bar.
+     [InlineData("VWAP", "", 1)]
+diff --git a/tests/Bytex.Indicators.Tests/Support/Check.cs b/tests/Bytex.Indicators.Tests/Support/Check.cs
+index 49a5a0c..46a1ab5 100644
+--- a/tests/Bytex.Indicators.Tests/Support/Check.cs
++++ b/tests/Bytex.Indicators.Tests/Support/Check.cs
+@@ -27,6 +27,7 @@ internal static class Check
+         RelativeStrengthIndex rsi => [rsi.Value],
+         MovingAverageConvergenceDivergence macd => [macd.Value, macd.Signal, macd.Histogram],
+         RateOfChange roc => [roc.Value],
++        Trix trix => [trix.Value],
+         Stochastics stoch => [stoch.ValueK, stoch.ValueD],
+         OnBalanceVolume obv => [obv.Value],
+         AverageTrueRange atr => [atr.Value],
+diff --git a/tests/Bytex.Indicators.Tests/TrixTests.cs b/tests/Bytex.Indicators.Tests/TrixTests.cs
+new file mode 100644
+index 0000000..19a16a2
+--- /dev/null
++++ b/tests/Bytex.Indicators.Tests/TrixTests.cs
+@@ -0,0 +1,336 @@
++using System.Globalization;
++using System.Numerics;
++using Bytex.Core.Indicators;
++using Bytex.Core.Model;
++using Bytex.Indicators.Tests.Support;
++
++namespace Bytex.Indicators.Tests;
++
++// TRIX: 1-bar percentage change in the third of three equal-period EMAs using the engine's first-value EMA seed.
++// Warm-up completes on input (period + 1), comparing two consecutive initialized third-stage EMA values.
++public class TrixTests
++{
++    [Fact]
++    public void Period_three_seven_eights_then_sixteen_gives_twelve_point_five()
++    {
++        // Period 3 -> alpha = 2 / (3 + 1) = 0.5.
++        // After seven closes of 8, EMA1 = EMA2 = EMA3 = 8.
++        // On close 16: EMA1 = 12, EMA2 = 10, EMA3 = 9; previous EMA3 = 8 -> 100 * (9 / 8 - 1) = 12.5.
++        Trix trix = new(3);
++
++        for (int i = 0; i < 7; i++)
++        {
++            trix.UpdateRaw(8m);
++            if (i < 3)
++            {
++                Assert.False(trix.IsInitialized, $"input #{i + 1}");
++            }
++            else
++            {
++                Assert.True(trix.IsInitialized, $"input #{i + 1}");
++                Assert.Equal(0m, trix.Value);
++            }
++        }
++
++        trix.UpdateRaw(16m);
++
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(12.5m, trix.Value);
++    }
++
++    [Theory]
++    [InlineData(1)]
++    [InlineData(3)]
++    [InlineData(5)]
++    [InlineData(15)]
++    public void Values_match_an_independent_exact_rational_oracle(int period)
++    {
++        decimal[] closes = Series.Closes;
++        ExactRational[] ema1 = RationalEma(closes, period);
++        ExactRational[] ema2 = RationalEma(ema1, period);
++        ExactRational[] ema3 = RationalEma(ema2, period);
++
++        Trix trix = new(period);
++
++        for (int i = 0; i < closes.Length; i++)
++        {
++            trix.UpdateRaw(closes[i]);
++
++            bool expectedInit = i >= period;
++            Assert.Equal(expectedInit, trix.IsInitialized);
++
++            if (expectedInit)
++            {
++                ExactRational prev = ema3[i - 1];
++                decimal expected = prev.IsZero
++                    ? 0m
++                    : ((ema3[i] - prev) / prev * ExactRational.FromInt(100)).ToDecimal();
++                // Decimal EMA rounds at ~28 significant digits per stage, so a tighter 1e-18 bound verifies parity.
++                Check.Close(expected, trix.Value, 0.000000000000000001m, because: $"period={period}, index={i}");
++            }
++            else
++            {
++                Assert.Equal(0m, trix.Value);
++            }
++        }
++    }
++
++    [Fact]
++    public void Period_one_matches_one_bar_rate_of_change()
++    {
++        // With period 1, alpha = 1, so EMA1 = EMA2 = EMA3 = input and TRIX reduces to 1-period ROC.
++        decimal[] inputs = [50m, 75m, 75m, 30m, 45m];
++        Trix trix = new(1);
++        RateOfChange roc = new(1);
++
++        for (int i = 0; i < inputs.Length; i++)
++        {
++            trix.UpdateRaw(inputs[i]);
++            roc.UpdateRaw(inputs[i]);
++
++            Assert.Equal(roc.IsInitialized, trix.IsInitialized);
++            Assert.Equal(roc.Value, trix.Value);
++        }
++    }
++
++    [Fact]
++    public void A_constant_series_produces_zero()
++    {
++        Trix trix = new(5);
++
++        for (int i = 0; i < 20; i++)
++        {
++            trix.UpdateRaw(42.5m);
++        }
++
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(0m, trix.Value);
++    }
++
++    [Fact]
++    public void Zero_previous_ema3_reports_zero_without_throwing_or_uninitializing()
++    {
++        Trix trix = new(1);
++
++        trix.UpdateRaw(0m);
++        Assert.False(trix.IsInitialized);
++
++        // Previous EMA3 is 0 -> percentage change is undefined -> convention reports 0 and stays initialized.
++        trix.UpdateRaw(10m);
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(0m, trix.Value);
++
++        // Next step has previous EMA3 = 10 -> 100 * (15 - 10) / 10 = 50.
++        trix.UpdateRaw(15m);
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(50m, trix.Value);
++
++        // Returning through zero after already being initialized keeps IsInitialized true.
++        trix.UpdateRaw(0m);
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(-100m, trix.Value);
++
++        trix.UpdateRaw(20m);
++        Assert.True(trix.IsInitialized);
++        Assert.Equal(0m, trix.Value);
++    }
++
++    [Theory]
++    [InlineData(0)]
++    [InlineData(-1)]
++    [InlineData(-15)]
++    public void Period_below_one_is_rejected(int period)
++    {
++        Assert.Throws<ArgumentOutOfRangeException>(() => new Trix(period));
++    }
++
++    [Fact]
++    public void Quote_and_trade_inputs_respect_price_type()
++    {
++        Trix bidTrix = new(1, PriceType.Bid);
++        bidTrix.Update(Make.Quote(bid: 100m, ask: 102m));
++        bidTrix.Update(Make.Quote(bid: 110m, ask: 120m));
++        Assert.Equal(10m, bidTrix.Value);
++
++        Trix tradeTrix = new(1);
++        tradeTrix.Update(Make.Trade(price: 200m));
++        tradeTrix.Update(Make.Trade(price: 250m));
++        Assert.Equal(25m, tradeTrix.Value);
++    }
++
++    [Fact]
++    public void Factory_creates_trix_with_default_and_custom_parameters()
++    {
++        BuiltinIndicatorFactory factory = new();
++
++        IIndicator defaultInd = factory.Create("TRIX", new Dictionary<string, string>());
++        Trix trixDefault = Assert.IsType<Trix>(defaultInd);
++        Assert.Equal(Trix.DefaultPeriod, trixDefault.Period);
++        Assert.Equal("TRIX(15)", trixDefault.Name);
++
++        IIndicator customInd = factory.Create("trix", new Dictionary<string, string>
++        {
++            ["period"] = "3",
++            ["priceType"] = "Bid",
++        });
++        Trix trixCustom = Assert.IsType<Trix>(customInd);
++        Assert.Equal(3, trixCustom.Period);
++        Assert.Equal(PriceType.Bid, trixCustom.PriceType);
++        Assert.Equal("TRIX(3)", trixCustom.Name);
++    }
++
++    [Fact]
++    public void Reset_clears_all_three_ema_stages_and_replays_identically()
++    {
++        Trix trix = new(3);
++        decimal[] firstPass = new decimal[8];
++        decimal[] inputs = [8m, 8m, 8m, 8m, 8m, 8m, 8m, 16m];
++
++        for (int i = 0; i < inputs.Length; i++)
++        {
++            trix.UpdateRaw(inputs[i]);
++            firstPass[i] = trix.Value;
++        }
++
++        trix.Reset();
++
++        Assert.False(trix.HasInputs);
++        Assert.False(trix.IsInitialized);
++        Assert.Equal(0m, trix.Value);
++
++        for (int i = 0; i < inputs.Length; i++)
++        {
++            trix.UpdateRaw(inputs[i]);
++            Assert.Equal(firstPass[i], trix.Value);
++        }
++
++        Assert.Equal(12.5m, trix.Value);
++    }
++
++    [Fact]
++    public void Hostile_comma_culture_produces_identical_name_factory_parse_and_value()
++    {
++        CultureInfo previousCulture = CultureInfo.CurrentCulture;
++        CultureInfo previousUiCulture = CultureInfo.CurrentUICulture;
++        CultureInfo hostile = (CultureInfo)CultureInfo.InvariantCulture.Clone();
++        hostile.NumberFormat.NumberDecimalSeparator = ",";
++        hostile.NumberFormat.NumberGroupSeparator = ".";
++        hostile.NumberFormat.NegativeSign = "~";
++
++        try
++        {
++            CultureInfo.CurrentCulture = hostile;
++            CultureInfo.CurrentUICulture = hostile;
++
++            Assert.Equal("0,5", 0.5m.ToString(CultureInfo.CurrentCulture));
++
++            BuiltinIndicatorFactory factory = new();
++            Trix trix = Assert.IsType<Trix>(factory.Create("TRIX", new Dictionary<string, string> { ["period"] = "3" }));
++            Assert.Equal("TRIX(3)", trix.Name);
++
++            for (int i = 0; i < 7; i++)
++            {
++                trix.UpdateRaw(8m);
++            }
++
++            trix.UpdateRaw(16m);
++            Assert.Equal(12.5m, trix.Value);
++        }
++        finally
++        {
++            CultureInfo.CurrentCulture = previousCulture;
++            CultureInfo.CurrentUICulture = previousUiCulture;
++        }
++    }
++
++    private static ExactRational[] RationalEma(IReadOnlyList<decimal> values, int period) =>
++        RationalEma(values.Select(ExactRational.FromDecimal).ToArray(), period);
++
++    private static ExactRational[] RationalEma(IReadOnlyList<ExactRational> values, int period)
++    {
++        ExactRational alpha = new(2, period + 1);
++        ExactRational oneMinusAlpha = ExactRational.FromInt(1) - alpha;
++        ExactRational[] result = new ExactRational[values.Count];
++        for (int i = 0; i < values.Count; i++)
++        {
++            result[i] = i == 0 ? values[0] : alpha * values[i] + oneMinusAlpha * result[i - 1];
++        }
++
++        return result;
++    }
++
++    /// <summary>
++    /// Exact arbitrary-precision rational number backed by <see cref="BigInteger"/> so the test oracle has zero
++    /// intermediate rounding across all three EMA cascades.
++    /// </summary>
++    private readonly struct ExactRational
++    {
++        private readonly BigInteger _num;
++        private readonly BigInteger _den;
++
++        public ExactRational(BigInteger num, BigInteger den)
++        {
++            if (den.IsZero)
++            {
++                throw new DivideByZeroException();
++            }
++
++            if (den.Sign < 0)
++            {
++                num = -num;
++                den = -den;
++            }
++
++            BigInteger gcd = BigInteger.GreatestCommonDivisor(BigInteger.Abs(num), den);
++            _num = num / gcd;
++            _den = den / gcd;
++        }
++
++        public bool IsZero => _num.IsZero;
++
++        public static ExactRational FromInt(int value) => new(value, BigInteger.One);
++
++        public static ExactRational FromDecimal(decimal value)
++        {
++            int[] bits = decimal.GetBits(value);
++            byte scale = (byte)((bits[3] >> 16) & 0x7F);
++            bool negative = (bits[3] & unchecked((int)0x80000000)) != 0;
++            BigInteger mantissa =
++                (BigInteger)(uint)bits[0]
++                | ((BigInteger)(uint)bits[1] << 32)
++                | ((BigInteger)(uint)bits[2] << 64);
++            if (negative)
++            {
++                mantissa = -mantissa;
++            }
++
++            return new ExactRational(mantissa, BigInteger.Pow(10, scale));
++        }
++
++        public static ExactRational operator +(ExactRational a, ExactRational b) =>
++            new(a._num * b._den + b._num * a._den, a._den * b._den);
++
++        public static ExactRational operator -(ExactRational a, ExactRational b) =>
++            new(a._num * b._den - b._num * a._den, a._den * b._den);
++
++        public static ExactRational operator *(ExactRational a, ExactRational b) =>
++            new(a._num * b._num, a._den * b._den);
++
++        public static ExactRational operator /(ExactRational a, ExactRational b) =>
++            new(a._num * b._den, a._den * b._num);
++
++        public decimal ToDecimal()
++        {
++            const int Scale = 24;
++            BigInteger scaled = BigInteger.Abs(_num) * BigInteger.Pow(10, Scale);
++            BigInteger quotient = BigInteger.DivRem(scaled, _den, out BigInteger rem);
++            if (rem * 2 >= _den)
++            {
++                quotient++;
++            }
++
++            decimal magnitude = (decimal)quotient / 1_000_000_000_000_000_000_000_000m;
++            return _num.Sign < 0 ? -magnitude : magnitude;
++        }
++    }
++}
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,19 @@
+# Temporary scratch & build artifacts
+scratch/
+**/__pycache__/
+*.pyc
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Cloned upstream repository (pushed separately via upstream PR branches)
+bytex/
+
+# Internal workspace notes
+GEMINI.md
+HACKATHON_BRIEF.md
+
+# Large local market datasets & Parquet catalogs (reproducible via scripts/fetch_binance_4h.py)
+data/
+catalog/

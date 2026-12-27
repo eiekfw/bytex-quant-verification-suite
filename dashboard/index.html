@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYTEX Engine v1.0.1 — Quant Verification Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="5" stroke="#2ea87e" stroke-width="1.75"/>
+            <path d="M7 18L12 13L15.5 16L21 9.5" stroke="#e6edf3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="21" cy="9.5" r="2.2" fill="#d49a3a"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">BYTEX Verification Workbench</h1>
+          <p class="brand-sub">Engine v1.0.1 · .NET 10.0.405 · 34,320 real 4h bars · <span class="mono">@eiekfw</span></p>
+        </div>
+      </div>
+
+      <div class="tablist-wrap">
+        <div class="tablist" role="tablist" aria-label="Verification modules">
+          <button type="button" role="tab" id="tab-strategy" aria-selected="true" data-panel="panel-strategy">
+            Strategy Lab
+          </button>
+          <button type="button" role="tab" id="tab-trix" aria-selected="false" data-panel="panel-trix">
+            TRIX Oracle
+          </button>
+          <button type="button" role="tab" id="tab-live" aria-selected="false" data-panel="panel-live">
+            Bitget &amp; Venues
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- PANEL 1: STRATEGY & ABLATION -->
+      <section id="panel-strategy" role="tabpanel" aria-labelledby="tab-strategy">
+        <div class="panel-inner">
+          <div class="control-strip" aria-label="Strategy controls">
+            <div class="control-group control-grow">
+              <span class="control-label">Market universe &amp; portfolio (2023–2026 real Binance 4h)</span>
+              <div class="segmented segmented-wrap" role="group" aria-label="Asset selector">
+                <button type="button" class="seg-btn is-active" data-asset="BTCUSDT">BTCUSDT</button>
+                <button type="button" class="seg-btn" data-asset="ETHUSDT">ETHUSDT</button>
+                <button type="button" class="seg-btn" data-asset="SOLUSDT">SOLUSDT</button>
+                <button type="button" class="seg-btn" data-asset="BNBUSDT">BNBUSDT</button>
+                <button type="button" class="seg-btn seg-btn-accent" data-asset="PORTFOLIO_4X">4-Asset Equal-Weight</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Bring your own BYTEX artifact (100% browser-local)</span>
+              <div class="audit-actions">
+                <label class="file-drop-btn" id="drop-zone">
+                  <input type="file" id="result-file-input" accept=".json,application/json">
+                  <span>Audit local result.json</span>
+                </label>
+                <button type="button" class="action-btn" id="export-md-btn">Export PR Audit (.md)</button>
+                <button type="button" class="action-btn action-btn-reset" id="reset-custom-btn" hidden>Exit local file</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-strip control-strip-compact" id="ablation-strip">
+            <div class="control-group control-grow">
+              <span class="control-label">Ablation stage (live before / after)</span>
+              <div class="ablation-pills" id="ablation-pills" role="group" aria-label="Ablation variant"></div>
+            </div>
+            <div class="control-group">
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-baseline" checked>
+                <span>Overlay baseline</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="custom-banner" id="custom-audit-banner" hidden></div>
+          <div class="meta-bar" id="dataset-meta"></div>
+
+          <div class="kpi-strip" id="strategy-kpis"></div>
+
+          <div class="chart-grid">
+            <article class="panel-card chart-main">
+              <div class="card-head">
+                <div>
+                  <h2>Equity curve &amp; underwater drawdown</h2>
+                  <p class="card-sub" id="chart-caption">Click any trade marker to inspect exact fill-level decimal accounting.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="swatch swatch-active"></i>Selected variant</span>
+                  <span class="legend-item" id="legend-baseline"><i class="swatch swatch-base"></i>Baseline Donchian</span>
+                  <span class="legend-item"><i class="swatch swatch-win"></i>Winner</span>
+                  <span class="legend-item"><i class="swatch swatch-loss"></i>Loser</span>
+                </div>
+              </div>
+              <div class="svg-stage" id="equity-chart-wrap"></div>
+              <div class="svg-stage svg-stage-dd" id="dd-chart-wrap"></div>
+            </article>
+
+            <aside class="panel-card trade-inspector" id="trade-inspector">
+              <div class="card-head">
+                <div>
+                  <h2>Trade &amp; fill audit</h2>
+                  <p class="card-sub">BigInt 8-decimal fixed-point check</p>
+                </div>
+              </div>
+              <div id="trade-detail-body" class="inspector-body"></div>
+
+              <div class="regime-section">
+                <h3>Yearly regime split (IS vs OOS)</h3>
+                <div id="yearly-bars" class="yearly-bars"></div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="lower-grid">
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Monthly returns calendar (mark-to-market)</h2>
+                  <p class="card-sub">Exact month-end BYTEX equity returns — flat cells show bear-market cash preservation</p>
+                </div>
+                <span class="badge-mono" id="monthly-summary-badge">48 months</span>
+              </div>
+              <div id="monthly-matrix-wrap" class="heatmap-wrap"></div>
+              <div id="monthly-detail-box" class="node-detail-box"></div>
+            </article>
+
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Fee &amp; execution-friction stress (0 → 30 bps)</h2>
+                  <p class="card-sub">Real BYTEX Engine sweeps up to 3× Binance spot fees — click any tier to inspect</p>
+                </div>
+                <span class="status-pill">Profitable at 3× fees</span>
+              </div>
+              <div class="svg-stage" id="fee-stress-chart"></div>
+              <div id="fee-stress-detail" class="node-detail-box"></div>
+            </article>
+          </div>
+
+          <div class="lower-grid">
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Parameter stability surface (15 / 15 profitable)</h2>
+                  <p class="card-sub">Real BYTEX BTCUSDT 4h sweep: breakoutPeriod × minRSquared — click any cell to inspect</p>
+                </div>
+                <span class="status-pill">Zero overfitting</span>
+              </div>
+              <div id="heatmap-wrap" class="heatmap-wrap"></div>
+              <div id="heatmap-detail" class="node-detail-box"></div>
+            </article>
+
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Strategy Document v2 DAG &amp; validator</h2>
+                  <p class="card-sub" id="dag-subtitle">Click a node to inspect params, or drop any local BYTEX v2 strategy.json</p>
+                </div>
+                <div class="dag-toolbar">
+                  <button type="button" class="action-btn action-btn-sm" id="toggle-raw-dag-btn">Inspect full 14-node DAG</button>
+                  <label class="file-drop-btn file-drop-btn-sm" id="strategy-drop-zone">
+                    <input type="file" id="strategy-file-input" accept=".json,application/json">
+                    <span>Load strategy.json</span>
+                  </label>
+                  <button type="button" class="action-btn action-btn-sm action-btn-reset" id="reset-dag-btn" hidden>Reset</button>
+                </div>
+              </div>
+              <div id="dag-validation-bar" class="dag-status-bar" hidden></div>
+              <div id="node-graph-wrap" class="node-graph-wrap"></div>
+              <div id="node-detail-box" class="node-detail-box"></div>
+            </article>
+          </div>
+
+          <article class="panel-card">
+            <div class="card-head">
+              <div>
+                <h2>Closed positions ledger</h2>
+                <p class="card-sub">Click any row to highlight on equity curve</p>
+              </div>
+              <span class="badge-mono" id="ledger-count">0 trades</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="trade-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Opened (UTC)</th>
+                    <th>Closed (UTC)</th>
+                    <th class="num">Entry</th>
+                    <th class="num">Exit</th>
+                    <th class="num">Return</th>
+                    <th class="num">Realized PnL</th>
+                  </tr>
+                </thead>
+                <tbody id="trade-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PANEL 2: TRIX RATIONAL ORACLE -->
+      <section id="panel-trix" role="tabpanel" aria-labelledby="tab-trix" hidden="until-found">
+        <div class="panel-inner">
+          <div class="control-strip">
+            <div class="control-group">
+              <span class="control-label">Verification series</span>
+              <div class="segmented" role="group" aria-label="TRIX dataset">
+                <button type="button" class="seg-btn is-active" data-trix-mode="officialSpecCase">Official trix.md Spec (7×8 → 16)</button>
+                <button type="button" class="seg-btn" data-trix-mode="waveSeries">30-Bar Price Wave (Period 5)</button>
+              </div>
+            </div>
+
+            <div class="control-group control-grow">
+              <label class="control-label" for="trix-scrubber">
+                Step through bar index: <strong class="mono" id="trix-bar-readout">Bar 8</strong>
+              </label>
+              <input type="range" id="trix-scrubber" min="1" max="8" value="8" class="range-slider">
+            </div>
+          </div>
+
+          <div class="kpi-strip" id="trix-kpis"></div>
+
+          <div class="chart-grid">
+            <article class="panel-card chart-main">
+              <div class="card-head">
+                <div>
+                  <h2>Triple-EMA cascade &amp; TRIX oscillator</h2>
+                  <p class="card-sub" id="trix-desc"></p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="swatch swatch-base"></i>Close</span>
+                  <span class="legend-item"><i class="swatch swatch-eth"></i>EMA1</span>
+                  <span class="legend-item"><i class="swatch swatch-amber"></i>EMA2</span>
+                  <span class="legend-item"><i class="swatch swatch-active"></i>EMA3 / TRIX</span>
+                </div>
+              </div>
+              <div class="svg-stage" id="trix-ema-chart"></div>
+              <div class="svg-stage svg-stage-dd" id="trix-osc-chart"></div>
+            </article>
+
+            <aside class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Exact rational vs decimal proof</h2>
+                  <p class="card-sub">BigInteger numerator/denominator oracle</p>
+                </div>
+              </div>
+              <div id="trix-step-detail" class="inspector-body"></div>
+              <div class="suite-proof">
+                <h3>Test suite verification (PR #2)</h3>
+                <ul class="proof-list" id="trix-proof-list"></ul>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: LIVE BITGET SANDBOX & 8-VENUE AUDIT -->
+      <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden="until-found">
+        <div class="panel-inner">
+          <div class="kpi-strip" id="live-kpis"></div>
+
+          <div class="lower-grid">
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>8-venue live adapter verification (72 / 72 passed)</h2>
+                  <p class="card-sub">Measured with BYTEX_LIVE_VENUE_TESTS=1 on Windows 11 + .NET 10.0.405</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Exchange</th>
+                      <th>Verified families</th>
+                      <th class="num">Instrument shape</th>
+                      <th class="num">History candles</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="venue-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel-card">
+              <div class="card-head">
+                <div>
+                  <h2>Bitget BTC/USDT spot sandbox REST cross-check</h2>
+                  <p class="card-sub">Live 1-minute candles fetched from api.bitget.com immediately after sandbox run</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Open (UTC)</th>
+                      <th class="num">Open</th>
+                      <th class="num">High</th>
+                      <th class="num">Low</th>
+                      <th class="num">Close</th>
+                      <th class="num">Vol (BTC)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bitget-rest-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel-card">
+            <div class="card-head">
+              <div>
+                <h2>Captured live Bitget sandbox execution log</h2>
+                <p class="card-sub">examples/configs/sandbox-bitget-ema-cross.json — public WebSocket feed + simulated local fills</p>
+              </div>
+              <span class="badge-mono" id="bitget-log-badge">0 lines</span>
+            </div>
+            <pre class="terminal-log" id="bitget-log-view"></pre>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="tooltip" id="chart-tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
